@@ -1,0 +1,169 @@
+﻿doctype html
+html(lang="es")
+  head
+    meta(charset="utf-8")
+    meta(name="viewport", content="width=device-width, initial-scale=1")
+    title Verificador UPC / SKU
+    style.
+      :root {
+        --accent: #2563eb;
+        --bg: #0f172a;
+        --card: #1e293b;
+        --text: #f8fafc;
+        --error: #b91c1c;
+        --success: #15803d;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+        background-color: var(--bg);
+        color: var(--text);
+        min-height: 100vh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: background-color 0.3s ease;
+      }
+      body.state-valid {
+        background-color: #14532d;
+      }
+      body.state-error {
+        background-color: #7f1d1d;
+      }
+      main {
+        width: min(420px, 92vw);
+        background-color: var(--card);
+        padding: 2.5rem;
+        border-radius: 1rem;
+        box-shadow: 0 25px 60px rgba(0, 0, 0, 0.35);
+      }
+      h1 {
+        margin-top: 0;
+        font-size: 1.5rem;
+        text-align: center;
+      }
+      form {
+        display: flex;
+        flex-direction: column;
+        gap: 0.75rem;
+        margin-bottom: 1.5rem;
+      }
+      label {
+        font-size: 0.9rem;
+        color: #cbd5f5;
+      }
+      input[type="text"] {
+        padding: 0.65rem 0.8rem;
+        border-radius: 0.45rem;
+        border: 1px solid #94a3b8;
+        background: #0f172a;
+        color: var(--text);
+        font-size: 1rem;
+      }
+      button {
+        background-color: var(--accent);
+        color: white;
+        border: none;
+        border-radius: 0.45rem;
+        padding: 0.7rem 1rem;
+        font-size: 1rem;
+        font-weight: 600;
+        cursor: pointer;
+        transition: background-color 0.2s ease;
+      }
+      button:hover {
+        background-color: #1d4ed8;
+      }
+      .flash {
+        margin-bottom: 1rem;
+        padding: 0.75rem;
+        border-radius: 0.5rem;
+        font-weight: 600;
+      }
+      .flash-error {
+        background-color: rgba(185, 28, 28, 0.2);
+        color: #fecaca;
+      }
+      .card {
+        background-color: rgba(15, 23, 42, 0.7);
+        border: 1px solid rgba(148, 163, 184, 0.3);
+        border-radius: 0.75rem;
+        padding: 1rem;
+        margin-bottom: 1.5rem;
+      }
+      dl {
+        margin: 0;
+      }
+      dt {
+        font-size: 0.8rem;
+        text-transform: uppercase;
+        letter-spacing: 0.08em;
+        color: #94a3b8;
+      }
+      dd {
+        margin: 0 0 0.8rem;
+        font-size: 1.1rem;
+        font-weight: 600;
+      }
+      #comparisonMessage {
+        text-align: center;
+        font-size: 1.3rem;
+        font-weight: 700;
+        min-height: 1.5rem;
+      }
+  body
+    main
+      h1 Verificador Etiquetas Departamental
+      if stage === 'lookup'
+        form(method="POST", action="/lookup", class="lookup-form")
+          label(for="upc") Ingresa el UPC Producto
+          input#upc(type="text", name="upc", required, minlength="6", value=lastUpc || '')
+          button(type="submit") Buscar
+        if error
+          p.flash.flash-error= error
+      else if stage === 'compare'
+        p.card Esta UPC corresponde al modelo #{storedGroup || 'N/D'}. Comparemos la etiqueta.
+        form#compareForm(
+          data-upc=retrievedUpc || ''
+          data-expected-sku=expectedSku || ''
+          data-grupo=storedGroup || ''
+        )
+          label(for="skuInput") Ingresa la etiqueta departamental
+          input#skuInput(type="text", name="skuInput", required, autofocus)
+          button(type="submit") Comparar 
+        p#comparisonMessage
+      else
+        p.flash.flash-error El estado de la interfaz es desconocido. Refresca la página.
+    script.
+      (() => {
+        const form = document.getElementById('compareForm');
+        if (!form) return;
+        const message = document.getElementById('comparisonMessage');
+        const body = document.body;
+        const storedData = {
+          upc: (form.dataset.upc || '').trim(),
+          expectedSku: (form.dataset.expectedSku || '').trim(),
+          grupo: form.dataset.grupo || ''
+        };
+        form.addEventListener('submit', (event) => {
+          event.preventDefault();
+          const expected = storedData.expectedSku;
+          const typed = (form.elements.skuInput.value || '').trim();
+          if (!typed) {
+            message.textContent = 'Ingresa un SKU antes de comparar';
+            return;
+          }
+          const isValid = typed === expected;
+          body.classList.remove('state-valid', 'state-error');
+          body.classList.add(isValid ? 'state-valid' : 'state-error');
+          message.textContent = isValid ? 'VALIDO' : 'ERROR';
+          message.style.color = isValid ? '#bbf7d0' : '#fecaca';
+          setTimeout(() => {
+            body.classList.remove('state-valid', 'state-error');
+            window.location.href = '/';
+          }, 5000);
+        });
+      })();
